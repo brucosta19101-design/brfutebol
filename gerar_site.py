@@ -243,90 +243,16 @@ def analisar(token):
     return saida
 
 
-MODELO = r'''<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BRFUTEBOL | Análises de futebol</title>
-<style>
-:root{--bg:#f3f6f4;--card:#fff;--ink:#14231b;--mute:#5d6f64;--line:#dbe5de;--g:#0b7a3b;--y:#f5c400;--b:#1d4ed8;--dr:#9aa8a0;--chip:#eaf3ee}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1612;--card:#15231c;--ink:#eaf3ee;--mute:#9db0a5;--line:#243a2f;--chip:#1c3026;--dr:#5d6f64;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4}
-header{background:linear-gradient(135deg,#075c2c,#0b7a3b 60%,#0f8f45);color:#fff;padding:calc(22px + env(safe-area-inset-top,0px)) 18px 28px}
-.wrap{max-width:720px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:12px}
-.brand svg{width:54px;height:54px;flex:none}
-.brand h1{margin:0;font-size:1.7rem;letter-spacing:.04em;font-weight:800}
-.brand h1 span{color:var(--y)}
-.tag{margin:10px 0 0;opacity:.92;font-size:.98rem}
-.pill{display:inline-block;margin-top:14px;background:rgba(255,255,255,.16);border-radius:99px;padding:5px 12px;font-size:.82rem}
-main{padding:16px 14px 8px;margin-top:-14px}
-h3.dia{margin:18px 4px 10px;font-size:1rem;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
-.top{display:flex;justify-content:space-between;color:var(--mute);font-size:.8rem;margin-bottom:8px;gap:8px}
-.teams{font-size:1.12rem;font-weight:700;margin:0 0 10px}
-.teams em{font-style:normal;color:var(--mute);font-weight:500;padding:0 4px}
-.xg{font-size:.85rem;color:var(--mute);margin-bottom:10px}
-.xg b{color:var(--ink)}
-.bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line)}
-.bar i{display:block;height:100%}
-.leg{display:flex;justify-content:space-between;font-size:.82rem;margin:7px 0 12px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.chip{background:var(--chip);border-radius:8px;padding:5px 9px;font-size:.8rem}
-.chip b{color:var(--g)}
-.best{display:flex;align-items:center;gap:8px;background:var(--y);color:#2a2200;border-radius:10px;padding:9px 12px;font-weight:700;font-size:.9rem}
-.best small{font-weight:500;margin-left:auto;text-align:right}
-.vazio{text-align:center;color:var(--mute);padding:30px 10px}
-footer{padding:6px 18px calc(30px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:.78rem;text-align:center}
-footer p{margin:6px auto;max-width:560px}
-</style>
-</head>
-<body>
-<header><div class="wrap">
-<div class="brand">
-<svg viewBox="0 0 64 64" role="img" aria-label="Logo BRFUTEBOL"><circle cx="32" cy="32" r="30" fill="#fff"/><circle cx="32" cy="32" r="30" fill="none" stroke="#f5c400" stroke-width="4"/><polygon points="32,20 43,28 39,41 25,41 21,28" fill="#0b7a3b"/><g stroke="#0b7a3b" stroke-width="2.5" stroke-linecap="round"><path d="M32 20V8M43 28l11-4M39 41l7 10M25 41l-7 10M21 28L10 24"/></g></svg>
-<h1>BR<span>FUTEBOL</span></h1>
-</div>
-<p class="tag">Análises estatísticas de futebol, com probabilidades claras para cada jogo.</p>
-<span class="pill">Atualizado em __ATUALIZADO__ (Brasília)</span>
-</div></header>
-<main><div class="wrap" id="lista"></div></main>
-<footer><div class="wrap">
-<p>As análises são estimativas estatísticas e não garantem resultado. Conteúdo para maiores de 18 anos. Jogue com responsabilidade.</p>
-<p>Fonte dos dados: football-data.org.</p>
-</div></footer>
-<script>
-var JOGOS=__DADOS__;
-function melhor(j){
- var m=[["Vitória "+j.c,j.p[0]],["Empate",j.p[1]],["Vitória "+j.f,j.p[2]],["Mais de 2.5 gols",j.o[1]],["Ambas marcam",j.btts]];
- m.sort(function(a,b){return b[1]-a[1]});return m[0];
-}
-function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-var html="",dia="";
-JOGOS.forEach(function(j){
- if(j.dia!==dia){dia=j.dia;html+='<h3 class="dia">'+esc(dia)+'</h3>';}
- var b=melhor(j);
- html+='<article class="card"><div class="top"><span>'+esc(j.liga)+'</span><span>'+j.h+' (Brasília)</span></div>'+
- '<h2 class="teams">'+esc(j.c)+'<em>x</em>'+esc(j.f)+'</h2>'+
- '<div class="xg">Gols esperados: <b>'+j.xc.toFixed(2)+'</b> x <b>'+j.xf.toFixed(2)+'</b></div>'+
- '<div class="bar"><i style="width:'+j.p[0]+'%;background:var(--g)"></i><i style="width:'+j.p[1]+'%;background:var(--dr)"></i><i style="width:'+j.p[2]+'%;background:var(--b)"></i></div>'+
- '<div class="leg"><span>Casa <b>'+j.p[0]+'%</b></span><span>Empate <b>'+j.p[1]+'%</b></span><span>Fora <b>'+j.p[2]+'%</b></span></div>'+
- '<div class="chips"><span class="chip">+1.5 gols <b>'+j.o[0]+'%</b></span><span class="chip">+2.5 gols <b>'+j.o[1]+'%</b></span><span class="chip">+3.5 gols <b>'+j.o[2]+'%</b></span><span class="chip">Ambas marcam <b>'+j.btts+'%</b></span></div>'+
- '<div class="best">★ '+esc(b[0])+'<small>'+b[1]+'% · confiança '+esc(j.conf.toLowerCase())+'</small></div></article>';
-});
-if(!JOGOS.length){html='<p class="vazio">Sem jogos agendados para hoje e amanhã nas competições acompanhadas.</p>';}
-document.getElementById("lista").innerHTML=html;
-</script>
-</body>
-</html>
-'''
+def carregar_modelo():
+    caminho = os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelo.html")
+    if not os.path.exists(caminho):
+        sys.exit("Falta o arquivo modelo.html no repositório.")
+    return open(caminho, encoding="utf-8").read()
 
 
 def pagina(jogos, atualizado):
     dados = json.dumps(jogos, ensure_ascii=False).replace("</", "<\\/")
-    return MODELO.replace("__DADOS__", dados).replace("__ATUALIZADO__", atualizado)
+    return carregar_modelo().replace("__DADOS__", dados).replace("__ATUALIZADO__", atualizado)
 
 
 if __name__ == "__main__":
