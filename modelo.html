@@ -50,6 +50,9 @@ main{padding:16px 0 8px}
 .vazio{text-align:center;color:var(--mute);padding:36px 12px;border:1px dashed var(--line);border-radius:16px}
 footer{border-top:1px solid var(--line);padding:18px 0 calc(28px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:.76rem;text-align:center}
 footer p{margin:6px 0}
+.card{position:relative}
+.card:nth-child(n+2) .pick,.card:nth-child(n+2) .bar,.card:nth-child(n+2) .leg,.card:nth-child(n+2) .chips{filter:blur(7px);user-select:none}
+.card:nth-child(n+2)::after{content:"🔒 Desbloqueie no WhatsApp";position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);background:#25d366;color:#fff;font-weight:700;padding:8px 14px;border-radius:99px;white-space:nowrap}
 </style>
 </head>
 <body>
