@@ -51,8 +51,8 @@ main{padding:16px 0 8px}
 footer{border-top:1px solid var(--line);padding:18px 0 calc(28px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:.76rem;text-align:center}
 footer p{margin:6px 0}
 .card{position:relative}
-.card:nth-child(n+2) .pick,.card:nth-child(n+2) .bar,.card:nth-child(n+2) .leg,.card:nth-child(n+2) .chips{filter:blur(7px);user-select:none}
-.card:nth-child(n+2)::after{content:"🔒 Desbloqueie no WhatsApp";position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);background:#25d366;color:#fff;font-weight:700;padding:8px 14px;border-radius:99px;white-space:nowrap}
+.card.bloqueado .pick,.card.bloqueado .bar,.card.bloqueado .leg,.card.bloqueado .chips{filter:blur(7px);user-select:none;pointer-events:none}
+.card.bloqueado .cadeado{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);background:#25d366;color:#fff;font-weight:700;padding:8px 14px;border-radius:99px;white-space:nowrap;text-decoration:none;z-index:2}
 </style>
 </head>
 <body>
@@ -114,7 +114,28 @@ document.getElementById("tabs").addEventListener("click",function(e){var d=e.tar
 document.getElementById("ligas").addEventListener("click",function(e){var l=e.target.getAttribute("data-l");if(l){estado.liga=l;desenhar()}});
 desenhar();
 </script>
-<script>function trava()if(!location.href.includes('vip=bruno')){let s=document.createElement('style');s.textContent='.card .blur{filter:none!important}';document.head.appendChild(s);return}document.querySelectorAll('.card').forEach((c,i)=>{if(i>0&&!c.querySelector('a')){let a=document.createElement('a');a.href='https://wa.me/5511982747960?text=Quero%20desbloquear%20os%20palpites';a.textContent='🔒 Desbloqueie no WhatsApp';a.style.cssText='position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);background:#25d366;color:#fff;font-weight:700;padding:8px 14px;border-radius:99px;white-space:nowrap;text-decoration:none;z-index:2';c.appendChild(a)}})}new MutationObserver(trava).observe(document.getElementById('lista'),{childList:true});trava()</script>
+<script>
+(function(){
+ var GRATIS=3;
+ var VIP=location.search.indexOf('vip=bruno')>-1;
+ function trava(){
+  if(VIP)return;
+  document.querySelectorAll('#lista .card').forEach(function(c,i){
+   if(i<GRATIS){c.classList.remove('bloqueado');return}
+   c.classList.add('bloqueado');
+   if(!c.querySelector('.cadeado')){
+    var a=document.createElement('a');
+    a.className='cadeado';
+    a.href='https://wa.me/5511982747960?text='+encodeURIComponent('Quero desbloquear os palpites');
+    a.target='_blank';a.rel='noopener';
+    a.textContent='🔒 Desbloqueie no WhatsApp';
+    c.appendChild(a);
+   }
+  });
+ }
+ new MutationObserver(trava).observe(document.getElementById('lista'),{childList:true});
+ trava();
+})();
+</script>
 </body>
 </html>
-
