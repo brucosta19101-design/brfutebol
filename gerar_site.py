@@ -137,7 +137,7 @@ COMPETICOES = {
     "BSA": "Brasileirão Série A", "PL": "Premier League", "PD": "La Liga",
     "SA": "Serie A (Itália)", "BL1": "Bundesliga", "FL1": "Ligue 1",
     "PPL": "Primeira Liga", "DED": "Eredivisie", "ELC": "Championship",
-    "CL": "Champions League",
+    "CL": "Champions League", "PD": "La Liga", "FL1": "Ligue 1", "ELC": "Championship",
 }
 
 
