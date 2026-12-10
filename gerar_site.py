@@ -215,7 +215,7 @@ def analisar(token):
         if cod not in COMPETICOES or m["status"] not in ("SCHEDULED", "TIMED"):
             continue
         local = datetime.strptime(m["utcDate"], "%Y-%m-%dT%H:%M:%SZ") - timedelta(hours=3)
-        if local.date() in (hoje, hoje + timedelta(days=1)):
+        if local.date() in (hoje, hoje + timedelta(days=1), hoje + timedelta(days=2)):
             jogos.append((local, cod, m))
     jogos.sort(key=lambda x: x[0])
 
@@ -231,7 +231,7 @@ def analisar(token):
         g = analisar_gols(casa, fora, liga)
         melhor = max(g["casa"], g["empate"], g["fora"], g["over2.5"], g["btts"])
         saida.append({
-            "dia": "Hoje" if local.date() == hoje else "Amanhã",
+            "dia": "Hoje" if local.date() == hoje else "Amanhã" if local.date() == hoje + timedelta(days=1) else "Depois",
             "h": f"{local:%H:%M}", "liga": COMPETICOES[cod],
             "c": casa.nome, "f": fora.nome,
             "xc": round(g["xg_casa"], 2), "xf": round(g["xg_fora"], 2),
