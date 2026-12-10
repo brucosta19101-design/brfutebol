@@ -83,10 +83,11 @@ function melhor(j){
  var m=[["Vitória "+j.c,j.p[0]],["Empate",j.p[1]],["Vitória "+j.f,j.p[2]],["Mais de 2.5 gols",j.o[1]],["Ambas marcam",j.btts]];
  m.sort(function(a,b){return b[1]-a[1]});return m[0];
 }
-function contar(d){return JOGOS.filter(function(j){return j.dia===d}).length}
+function contar(d){return JOGOS.filter(function(j){return j.dia===d}).length} 
 if(!contar("Hoje")&&contar("Amanhã")){estado.dia="Amanhã"}
+if(!contar("Hoje")&&!contar("Amanhã")&&contar("Depois")){estado.dia="Depois"}
 function desenhar(){
- var tabs="";["Hoje","Amanhã"].forEach(function(d){
+ var tabs="";["Hoje","Amanhã","Depois"].forEach(function(d){
   tabs+='<button class="tab" data-d="'+d+'" aria-pressed="'+(estado.dia===d)+'">'+d+' ('+contar(d)+')</button>';});
  document.getElementById("tabs").innerHTML=tabs;
  var ligas=["Todas"];
