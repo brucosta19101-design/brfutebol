@@ -204,8 +204,7 @@ def agora_brasilia():
     return datetime.utcnow() - timedelta(hours=3)
 
 
-def analisar(token):
-    cli = Cliente(token)
+def analisar(cli, hist):
     hoje = agora_brasilia().date()
     corpo = cli.get("/matches", {"dateFrom": str(hoje),
                                  "dateTo": str(hoje + timedelta(days=3))})
@@ -229,7 +228,13 @@ def analisar(token):
         casa = montar_time(t, c["id"], c.get("shortName") or c["name"], True, liga)
         fora = montar_time(t, f["id"], f.get("shortName") or f["name"], False, liga)
         g = analisar_gols(casa, fora, liga)
-        melhor = max(g["casa"], g["empate"], g["fora"], g["over2.5"], g["btts"])
+        mercados = {
+            f"Vitória {casa.nome}": g["casa"], "Empate": g["empate"],
+            f"Vitória {fora.nome}": g["fora"],
+            "Mais de 2.5 gols": g["over2.5"], "Ambas marcam": g["btts"],
+        }
+        melhor_nome, melhor_prob = max(mercados.items(), key=lambda x: x[1])
+        registrar_historico(hist, m, casa.nome, fora.nome, melhor_nome, melhor_prob)
         saida.append({
             "dia": "Hoje" if local.date() == hoje else "Amanhã" if local.date() == hoje + timedelta(days=1) else "Depois",
             "h": f"{local:%H:%M}", "liga": COMPETICOES[cod],
@@ -238,9 +243,89 @@ def analisar(token):
             "p": [round(100 * g["casa"]), round(100 * g["empate"]), round(100 * g["fora"])],
             "btts": round(100 * g["btts"]),
             "o": [round(100 * g["over1.5"]), round(100 * g["over2.5"]), round(100 * g["over3.5"])],
-            "conf": confianca(casa, fora, melhor).split()[0].capitalize(),
+            "conf": confianca(casa, fora, melhor_prob).split()[0].capitalize(),
         })
     return saida
+
+
+HIST_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "historico.json")
+
+
+def carregar_historico():
+    if os.path.exists(HIST_PATH):
+        try:
+            return json.load(open(HIST_PATH, encoding="utf-8"))
+        except Exception:
+            return []
+    return []
+
+
+def salvar_historico(hist):
+    MAX = 500
+    if len(hist) > MAX:
+        hist = hist[-MAX:]
+    json.dump(hist, open(HIST_PATH, "w", encoding="utf-8"), ensure_ascii=False)
+
+
+def registrar_historico(hist, m, casa_nome, fora_nome, mercado, prob):
+    """Guarda o palpite de um jogo pra depois conferir se acertou."""
+    if any(h["id"] == m["id"] for h in hist):
+        return
+    hist.append({
+        "id": m["id"], "data": m["utcDate"][:10],
+        "casa": casa_nome, "fora": fora_nome,
+        "mercado": mercado, "prob": round(100 * prob),
+        "resultado": None,
+    })
+
+
+def tentar_jogo(cli, match_id):
+    url = f"{BASE}/matches/{match_id}"
+    req = urllib.request.Request(url, headers={"X-Auth-Token": cli.token})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            corpo = json.load(r)
+    except Exception:
+        corpo = None
+    time.sleep(PAUSA)
+    return corpo
+
+
+def avaliar_mercado(mercado, casa, fora, gc, gf):
+    if mercado == f"Vitória {casa}":
+        return gc > gf
+    if mercado == f"Vitória {fora}":
+        return gf > gc
+    if mercado == "Empate":
+        return gc == gf
+    if mercado == "Mais de 2.5 gols":
+        return (gc + gf) > 2.5
+    if mercado == "Ambas marcam":
+        return gc > 0 and gf > 0
+    return None
+
+
+def resolver_historico(cli, hist, limite=12):
+    """Confere, no máximo `limite` jogos pendentes por execução, se o palpite acertou."""
+    hoje = str(agora_brasilia().date())
+    pendentes = [h for h in hist if h["resultado"] is None and h["data"] <= hoje]
+    for h in pendentes[:limite]:
+        corpo = tentar_jogo(cli, h["id"])
+        if not corpo or corpo.get("status") != "FINISHED":
+            continue
+        ft = (corpo.get("score") or {}).get("fullTime") or {}
+        gc, gf = ft.get("home"), ft.get("away")
+        if gc is None or gf is None:
+            continue
+        h["resultado"] = avaliar_mercado(h["mercado"], h["casa"], h["fora"], gc, gf)
+
+
+def calcular_stats(hist):
+    resolvidos = [h for h in hist if h["resultado"] is not None]
+    acertos = sum(1 for h in resolvidos if h["resultado"])
+    total = len(resolvidos)
+    pct = round(100 * acertos / total) if total else None
+    return {"pct": pct, "acertos": acertos, "total": total}
 
 
 def carregar_modelo():
@@ -250,17 +335,29 @@ def carregar_modelo():
     return open(caminho, encoding="utf-8").read()
 
 
-def pagina(jogos, atualizado):
+def pagina(jogos, atualizado, stats):
     dados = json.dumps(jogos, ensure_ascii=False).replace("</", "<\\/")
-    return carregar_modelo().replace("__DADOS__", dados).replace("__ATUALIZADO__", atualizado)
+    stats_json = json.dumps(stats, ensure_ascii=False)
+    return (carregar_modelo()
+            .replace("__DADOS__", dados)
+            .replace("__ATUALIZADO__", atualizado)
+            .replace("__STATS__", stats_json))
 
 
 if __name__ == "__main__":
     token = os.environ.get("FOOTBALL_DATA_TOKEN", "").strip()
     if not token:
         sys.exit("Falta o segredo FOOTBALL_DATA_TOKEN (veja o passo a passo).")
-    jogos = analisar(token)
+    cli = Cliente(token)
+    hist = carregar_historico()
+    resolver_historico(cli, hist)
+    jogos = analisar(cli, hist)
+    salvar_historico(hist)
+    stats = calcular_stats(hist)
     os.makedirs("site", exist_ok=True)
     agora = agora_brasilia().strftime("%d/%m/%Y %H:%M")
-    open("site/index.html", "w", encoding="utf-8").write(pagina(jogos, agora))
-    print(f"Site gerado com {len(jogos)} jogos.")
+    open("site/index.html", "w", encoding="utf-8").write(pagina(jogos, agora, stats))
+    if stats["total"]:
+        print(f"Site gerado com {len(jogos)} jogos. Histórico: {stats['acertos']}/{stats['total']} ({stats['pct']}%).")
+    else:
+        print(f"Site gerado com {len(jogos)} jogos. Ainda sem histórico resolvido.")
