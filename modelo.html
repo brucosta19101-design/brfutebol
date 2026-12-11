@@ -52,7 +52,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 calc(28px + env(safe-area
 footer p{margin:6px 0}
 .card{position:relative}
 .card.bloqueado .pick,.card.bloqueado .bar,.card.bloqueado .leg,.card.bloqueado .chips{filter:blur(7px);user-select:none;pointer-events:none}
-.card.bloqueado .cadeado{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);background:#25d366;color:#fff;font-weight:700;padding:8px 14px;border-radius:99px;white-space:nowrap;text-decoration:none;z-index:2}
+.card.bloqueado .cadeado{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);background:#25d366;color:#fff;font-weight:700;padding:8px 14px;border-radius:99px;white-space:nowrap;text-decoration:none;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.card.bloqueado .cadeado small{font-weight:600;font-size:.72rem;opacity:.9}
+.planos{border:1px solid var(--line);background:linear-gradient(180deg,var(--s2),var(--s1));border-radius:18px;padding:14px;margin-bottom:14px}
+.planos-tit{font-weight:800;margin-bottom:10px;font-size:.95rem}
+.planos-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.plano{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.03)}
+.plano b{font-size:.85rem}
+.plano span{color:var(--g);font-weight:800;font-size:1.05rem}
+.plano.destaque{border-color:var(--y);background:rgba(245,197,24,.08)}
+.plano.destaque span{color:var(--y)}
 </style>
 </head>
 <body>
@@ -70,7 +79,18 @@ footer p{margin:6px 0}
 <span class="upd">Atualizado em __ATUALIZADO__ (Brasília)</span>
 </div></header>
 <nav><div class="wrap"><div class="tabs" id="tabs"></div><div class="ligas" id="ligas"></div></div></nav>
-<main><div class="wrap" id="lista"></div></main>
+<main><div class="wrap">
+<div class="planos">
+<div class="planos-tit">Quer tudo liberado, sem travas?</div>
+<div class="planos-grid">
+<a class="plano" target="_blank" rel="noopener" href="https://wa.me/5511982747960?text=Quero%20o%20plano%20Di%C3%A1ria%20(R%2412)%20do%20BRFUTEBOL"><b>Diária</b><span>R$12</span></a>
+<a class="plano" target="_blank" rel="noopener" href="https://wa.me/5511982747960?text=Quero%20o%20plano%20Semanal%20(R%2430)%20do%20BRFUTEBOL"><b>Semanal</b><span>R$30</span></a>
+<a class="plano" target="_blank" rel="noopener" href="https://wa.me/5511982747960?text=Quero%20o%20plano%20Mensal%20(R%2480)%20do%20BRFUTEBOL"><b>Mensal</b><span>R$80</span></a>
+<a class="plano destaque" target="_blank" rel="noopener" href="https://wa.me/5511982747960?text=Quero%20o%20Combo%20Pr%C3%AAmio%20(R%2435)%20do%20BRFUTEBOL"><b>Combo Prêmio</b><span>R$35</span></a>
+</div>
+</div>
+<div id="lista"></div>
+</div></main>
 <footer><div class="wrap">
 <p>As análises são estimativas estatísticas e não garantem resultado. Conteúdo para maiores de 18 anos. Jogue com responsabilidade.</p>
 <p>Fonte dos dados: football-data.org</p>
@@ -99,7 +119,7 @@ function desenhar(){
  var h="";
  lista.forEach(function(j){
   var b=melhor(j);
-  h+='<article class="card"><div class="top"><span class="tag">'+esc(j.liga)+'</span><span class="hora">'+j.h+' <small>Brasília</small></span></div>'+
+  h+='<article class="card" data-conf="'+esc(j.conf)+'" data-casa="'+esc(j.c)+'" data-fora="'+esc(j.f)+'"><div class="top"><span class="tag">'+esc(j.liga)+'</span><span class="hora">'+j.h+' <small>Brasília</small></span></div>'+
   '<div class="team"><span>'+esc(j.c)+'</span><i>'+j.xc.toFixed(2)+' gols esp.</i></div>'+
   '<div class="team"><span>'+esc(j.f)+'</span><i>'+j.xf.toFixed(2)+' gols esp.</i></div>'+
   '<div class="pick"><div><small>Melhor palpite</small><strong>'+esc(b[0])+'</strong></div><div class="pct">'+b[1]+'%<small>confiança '+esc(String(j.conf).toLowerCase())+'</small></div></div>'+
@@ -118,17 +138,20 @@ desenhar();
 (function(){
  var GRATIS=3;
  var VIP=location.search.indexOf('vip=bruno')>-1;
+ var PRECOS={Baixa:{nome:"Odd Simples",valor:5},Média:{nome:"Odd Média",valor:15},Alta:{nome:"Odd Top",valor:10}};
  function trava(){
   if(VIP)return;
   document.querySelectorAll('#lista .card').forEach(function(c,i){
    if(i<GRATIS){c.classList.remove('bloqueado');return}
    c.classList.add('bloqueado');
    if(!c.querySelector('.cadeado')){
+    var p=PRECOS[c.getAttribute('data-conf')]||PRECOS.Baixa;
+    var jogo=c.getAttribute('data-casa')+' x '+c.getAttribute('data-fora');
     var a=document.createElement('a');
     a.className='cadeado';
-    a.href='https://wa.me/5511982747960?text='+encodeURIComponent('Quero desbloquear os palpites');
+    a.href='https://wa.me/5511982747960?text='+encodeURIComponent('Quero desbloquear '+jogo+' - '+p.nome+' (R$'+p.valor+')');
     a.target='_blank';a.rel='noopener';
-    a.textContent='🔒 Desbloqueie no WhatsApp';
+    a.innerHTML='🔒 Desbloqueie no WhatsApp<small>'+p.nome+' · R$'+p.valor+'</small>';
     c.appendChild(a);
    }
   });
